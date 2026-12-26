@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sky-height"
+version = "0.2.0"
+description = "Calculate Sky character height from an in-game QR code on macOS and Windows"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pyobjc-framework-Cocoa>=11; sys_platform == 'darwin'",
+    "pyobjc-framework-Quartz>=11; sys_platform == 'darwin'",
+    "windows-capture==2.0.1; sys_platform == 'win32'",
+    "opencv-python>=4.12,<5; sys_platform == 'win32'",
+    "zxing-cpp>=3.0,<4; sys_platform == 'win32'",
+]
+
+[project.scripts]
+sky-height = "sky_height.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["sky_height*"]

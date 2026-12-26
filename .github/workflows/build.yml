@@ -1,0 +1,70 @@
+name: Test and build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+            artifact: dist/sky-height.exe
+          - os: macos-15
+            name: macos-arm64
+            artifact: dist/sky-height.tar.gz
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install locked dependencies
+        run: |
+          python -m pip install uv==0.11.8
+          uv sync --locked --python 3.12
+      - name: Run tests
+        run: uv run --locked python -m unittest discover -s tests -v
+      - name: Build standalone CLI
+        run: |
+          uv pip install pyinstaller==6.22.3
+          uv run --no-sync python -m PyInstaller --onefile --name sky-height sky_height/__main__.py
+      - name: Check the packaged CLI
+        run: |
+          python - <<'PY'
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          binary = Path("dist") / ("sky-height.exe" if sys.platform == "win32" else "sky-height")
+          sample = "eyJoIjoxLjIsInMiOjAuMDV9\n"
+          result = subprocess.run([binary, "--stdin"], input=sample, text=True, capture_output=True)
+          assert result.returncode == 0 and "3.585" in result.stdout, result
+          # Exercise the native window backend without requesting a screenshot.
+          result = subprocess.run([binary, "--list-windows", "sky-height.no-such-app"], text=True, capture_output=True)
+          assert result.returncode == 1 and "Error:" in result.stderr, result
+          assert "Traceback" not in result.stderr, result
+          PY
+      - name: Preserve executable permissions
+        if: runner.os == 'macOS'
+        run: tar -czf dist/sky-height.tar.gz -C dist sky-height
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sky-height-${{ matrix.name }}
+          path: ${{ matrix.artifact }}
+          if-no-files-found: error
