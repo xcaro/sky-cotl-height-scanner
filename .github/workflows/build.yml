@@ -21,7 +21,7 @@ jobs:
           - os: windows-latest
             name: windows-x64
             artifact: dist/sky-height.exe
-          - os: macos-15
+          - os: macos-latest
             name: macos-arm64
             artifact: dist/sky-height.tar.gz
     defaults:
@@ -60,6 +60,9 @@ jobs:
           assert result.returncode == 1 and "Error:" in result.stderr, result
           assert "Traceback" not in result.stderr, result
           PY
+      - name: Scan a generated QR in a Windows test window
+        if: runner.os == 'Windows'
+        run: uv run --no-sync python tests/check_windows_capture.py dist/sky-height.exe
       - name: Preserve executable permissions
         if: runner.os == 'macOS'
         run: tar -czf dist/sky-height.tar.gz -C dist sky-height
