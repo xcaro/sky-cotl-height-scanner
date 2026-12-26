@@ -1,6 +1,6 @@
 # Sky Height Scanner
 
-Read a height QR code from *Sky: Children of the Light* and see your character's current height, tallest and shortest possible heights, and scale. The CLI detects your operating system, captures **one Sky window**, prints the result, and exits.
+Scan your **Outfit QR Code** in *Sky: Children of the Light* to see your character's current height, tallest and shortest possible heights, and scale. The CLI detects your operating system, captures **one Sky window**, prints the result, and exits.
 
 All QR processing happens locally. The scanner never opens URLs from QR codes. It keeps the image in memory unless you ask it to save a PNG.
 
@@ -12,7 +12,9 @@ All QR processing happens locally. The scanner never opens URLs from QR codes. I
 
 ## Quick start
 
-Open Sky, display your character's **height QR code**, and leave the window visible on the current desktop. Choose one of the following ways to run the scanner.
+1. Open *Sky: Children of the Light*.
+2. Go to **Settings → Account → Account Info → Outfit QR Code**.
+3. Wait for the QR code to appear. Keep it visible on the current desktop while you run the scanner using one of the options below.
 
 ### Use a standalone build
 
@@ -108,8 +110,8 @@ Results go to standard output. Diagnostics go to standard error.
 | 0 | Success | Read the result or window list. |
 | 1 | App, capture, or image error | Check permissions and run `--list-windows`. Restore minimized windows. |
 | 2 | Invalid arguments | Run `--help`. The `--raw` and screenshot options require a window scan. |
-| 3 | No QR code found | Run with `-s` and check whether the entire code is visible in the saved image. |
-| 4 | Invalid height data or unsupported height | Display only the Sky height QR code. The scanner reads the first QR code with text. |
+| 3 | No QR code found | Follow the [steps to open the Outfit QR Code](#quick-start). Run with `-s` to check that the entire code is visible. |
+| 4 | Invalid height data or unsupported height | Make sure only the Outfit QR Code is visible. The scanner reads the first QR code with text. |
 | 130 | Interrupted | Run the command again when ready. |
 
 ## Python API
