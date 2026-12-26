@@ -1,6 +1,7 @@
 import io
 import sys
 import tempfile
+import tomllib
 import unittest
 from contextlib import chdir, redirect_stderr, redirect_stdout
 from datetime import datetime
@@ -18,6 +19,19 @@ if sys.platform == "darwin":
 
 
 class CliTests(unittest.TestCase):
+    def test_version_matches_package(self):
+        project = Path(__file__).resolve().parents[1] / "pyproject.toml"
+        version = tomllib.loads(project.read_text(encoding="utf-8"))["project"][
+            "version"
+        ]
+        with (
+            redirect_stdout(io.StringIO()) as out,
+            self.assertRaises(SystemExit) as exc,
+        ):
+            main(["--version"])
+        self.assertEqual(exc.exception.code, 0)
+        self.assertEqual(out.getvalue(), f"sky-height {version}\n")
+
     def run_cli(self, *args):
         out, err = io.StringIO(), io.StringIO()
         with (

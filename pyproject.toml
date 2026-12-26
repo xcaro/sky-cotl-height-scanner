@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sky-height"
-version = "0.2.0"
+version = "1.0.0"
 description = "Calculate Sky character height from an in-game QR code on macOS and Windows"
 readme = "README.md"
 requires-python = ">=3.11"

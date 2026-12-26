@@ -3,7 +3,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from sky_height import scan
+from sky_height import __version__, scan
 from sky_height.calculator import decode_and_calculate
 from sky_height.platforms import default_app, get_backend
 
@@ -18,6 +18,9 @@ def parse_args(argv):
     parser = argparse.ArgumentParser(
         prog="sky-height",
         description="Calculate a Sky character's height from an in-game QR code.",
+    )
+    parser.add_argument(
+        "--version", action="version", version=f"%(prog)s {__version__}"
     )
     target = parser.add_mutually_exclusive_group()
     target.add_argument(

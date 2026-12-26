@@ -5,6 +5,7 @@ from pathlib import Path
 from .platforms import DEFAULT_BUNDLE_ID, DEFAULT_PROCESS, default_app, get_backend
 
 __all__ = ["DEFAULT_BUNDLE_ID", "DEFAULT_PROCESS", "scan"]
+__version__ = "1.0.0"
 
 
 def scan(

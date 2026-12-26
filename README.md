@@ -10,26 +10,24 @@ All QR processing happens locally. The scanner never opens URLs from QR codes. I
 | Windows 10 (2004+) or 11, x64 | `Sky.exe` | Windows Graphics Capture and ZXing-C++ |
 | Any platform with Python 3.11+ | [QR text](#calculate-from-qr-text) | Python standard library |
 
-Windows capture is experimental. The automated tests use generated QR codes. Live capture in Sky still needs verification on Windows.
-
 ## Quick start
 
 Open Sky, display your character's **height QR code**, and leave the window visible on the current desktop. Choose one of the following ways to run the scanner.
 
 ### Use a standalone build
 
-Open the latest successful [Test and build run](https://github.com/xcaro/sky-cotl-height-scanner/actions/workflows/build.yml) and download the artifact for your platform. GitHub requires you to sign in to download workflow artifacts. Extract the ZIP, then open a terminal in the extracted directory. These builds are unsigned and do not require Python or uv.
+Download the [latest release](https://github.com/xcaro/sky-cotl-height-scanner/releases/latest) for your platform and open a terminal in the download directory. These builds are unsigned and do not require Python or uv.
 
-**Windows x64** — download `sky-height-windows-x64` and run in PowerShell.
+**Windows x64** — download [sky-height.exe](https://github.com/xcaro/sky-cotl-height-scanner/releases/latest/download/sky-height.exe) and run it in PowerShell.
 
 ```powershell
 .\sky-height.exe
 ```
 
-**macOS on Apple silicon** — download `sky-height-macos-arm64` and unpack the inner archive to preserve executable permissions.
+**macOS on Apple silicon** — download [sky-height-macos-arm64.tar.gz](https://github.com/xcaro/sky-cotl-height-scanner/releases/latest/download/sky-height-macos-arm64.tar.gz) and extract the executable.
 
 ```sh
-tar -xzf sky-height.tar.gz
+tar -xzf sky-height-macos-arm64.tar.gz
 ./sky-height
 ```
 
@@ -75,6 +73,7 @@ The examples below use the source checkout. For a standalone build, replace `uv 
 | Print the first readable QR text | `uv run sky-height --raw` |
 | Save a timestamped PNG and calculate height | `uv run sky-height -s` |
 | Save to a specific file | `uv run sky-height -o sky.png` |
+| Print the installed version | `uv run sky-height --version` |
 | Show all options | `uv run sky-height --help` |
 
 You can pass the app name as a positional argument, such as `uv run sky-height Sky.exe --list-windows`. The aliases `-b`, `--bundle-id`, and `--process` accept the same value. The scanner checks that the selected window belongs to that application.
@@ -147,6 +146,4 @@ uv run --locked python -m unittest discover -s tests -v
 uv run --locked --with pyinstaller==6.22.3 python -m PyInstaller --onefile --name sky-height sky_height/__main__.py
 ```
 
-Build on the target OS. PyInstaller writes the executable to `dist/`. [GitHub Actions](.github/workflows/build.yml) tests and packages both platforms, then checks the standalone CLI with sample QR text and a window lookup. The Windows job also opens its own QR test window and runs the executable against it. Tests never capture a live game window.
-
-To verify a Windows build with Sky, run `.\sky-height.exe --list-windows`, then `.\sky-height.exe --window-id 123 -s` with the listed ID. Confirm that the saved PNG shows only the chosen game window and that the CLI prints four values. Run again with the QR code hidden to check exit code 3.
+Build on the target OS. PyInstaller writes the executable to `dist/`. [GitHub Actions](.github/workflows/build.yml) tests and packages both platforms. A version tag such as `v1.0.0` publishes both binaries and `SHA256SUMS` after the builds pass.
