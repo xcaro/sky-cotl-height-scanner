@@ -1,36 +1,56 @@
-# Sky Height
+# Sky Height Scanner CLI
 
-Sky Height is a Python command-line tool that reads a height QR code from *Sky: Children of the Light*. It reports your character's current height, the tallest and shortest heights possible at the same scale, and the scale itself.
+Read a height QR code from *Sky: Children of the Light* and see your character's current height, tallest and shortest possible heights, and scale. The CLI detects your operating system, captures **one Sky window**, prints the result, and exits.
 
-You can [scan a game window on macOS](#scan-a-window-on-macos) or [calculate from QR text](#calculate-from-qr-text) on any platform with Python 3.11 or later. All processing happens locally. Sky Height never opens URLs found in QR codes.
+All QR processing happens locally. The scanner never opens URLs from QR codes. It keeps the image in memory unless you ask it to save a PNG.
 
-## Scan a window on macOS
+| Platform | Default target | Capture and QR reader |
+| --- | --- | --- |
+| macOS 14 or later | `com.tgc.sky.ios` | ScreenCaptureKit and Apple Vision |
+| Windows 10 (2004+) or 11, x64 | `Sky.exe` | Windows Graphics Capture and ZXing-C++ |
+| Any platform with Python 3.11+ | [QR text](#calculate-from-qr-text) | Python standard library |
 
-1. On **macOS 14 or later**, [install uv](https://docs.astral.sh/uv/getting-started/installation/). If you use Homebrew, run `brew install uv`.
-2. Open Sky and display your character's height QR code. Keep the game window visible on the current desktop.
-3. Open a terminal in the project directory and run the following command.
+Windows capture is experimental. The automated tests use generated QR codes and simulated capture events. Live capture in Sky still needs verification on Windows.
 
-   ```sh
-   ./run.sh
-   ```
+## Quick start
 
-On the first run, `uv` sets up Python 3.11 or later and installs the project's dependencies. You can also run the same CLI with `uv run python -m sky_height`.
+Open Sky, display your character's **height QR code**, and leave the window visible on the current desktop. Choose one of the following ways to run the scanner.
 
-If macOS asks for screen recording access, allow your terminal or IDE in **System Settings → Privacy & Security → Screen & System Audio Recording**. On some versions this is called **Screen Recording**. Restart the terminal or IDE and run `./run.sh` again.
+### Use a standalone build
 
-By default, Sky Height uses ScreenCaptureKit to capture the frontmost visible Sky window (`com.tgc.sky.ios`). Apple's Vision framework reads the first QR code with a text payload. The image stays in memory unless you choose to save it.
+Open the latest successful [Test and build run](https://github.com/xcaro/sky-cotl-height-scanner-cli/actions/workflows/build.yml) and download the artifact for your platform. GitHub requires you to sign in to download workflow artifacts. Extract the ZIP, then open a terminal in the extracted directory. These builds are unsigned and do not require Python or uv.
 
-## Calculate from QR text
+**Windows x64** — download `sky-height-windows-x64` and run in PowerShell.
 
-If you already have the text encoded in a QR code, run `python3 -m sky_height --stdin` from the project directory, paste one line, and press Enter. This mode uses only the Python standard library and needs no screen recording permission.
-
-Try this sample with Python 3.11 or later.
-
-```sh
-printf '%s\n' 'https://example.org/?o=eyJoIjoxLjIsInMiOjAuMDV9' | python3 -m sky_height --stdin
+```powershell
+.\sky-height.exe
 ```
 
-Both a window scan and a text calculation use the same output format.
+**macOS on Apple silicon** — download `sky-height-macos-arm64` and unpack the inner archive to preserve executable permissions.
+
+```sh
+tar -xzf sky-height.tar.gz
+./sky-height
+```
+
+### Run from source
+
+[Install uv](https://docs.astral.sh/uv/getting-started/installation/) and run the following commands. The first run sets up Python and the dependencies for your operating system.
+
+```sh
+git clone https://github.com/xcaro/sky-cotl-height-scanner-cli.git
+cd sky-cotl-height-scanner-cli
+uv run --locked sky-height
+```
+
+On macOS, you can also run `./run.sh` from the project directory.
+
+### First scan
+
+- **macOS** — If prompted, allow screen recording for your terminal or IDE under **System Settings → Privacy & Security → Screen & System Audio Recording** (or **Screen Recording**). Restart the terminal or IDE and try again.
+- **Windows** — Use windowed or borderless mode and keep the game restored. If the scanner cannot find Sky, check the executable name in **Task Manager → Details** and pass it with `--process`.
+
+A successful scan prints four values.
 
 ```text
 Current height  3.585
@@ -41,55 +61,59 @@ Scale           0.05
 
 **Smaller height values mean taller characters.** In this example, the character is 2.400 game units shorter than the tallest possible character at the same scale.
 
-## Watch for changes
-
-Run `./run.sh -w` (or `./run.sh --watch`) to follow the selected window until you press **Ctrl+C**.
-
-```text
-[09:41:02] Current height 3.585  Tallest 1.185  Shortest 13.185  Scale 0.05
-[09:41:14] Current height 4.185  Tallest 1.185  Shortest 13.185  Scale 0.05
-```
-
-Watch mode checks at most once per second and prints a reading when the QR text changes. If the same code disappears and reappears, it prints only once. A change from A to B and back to A produces three readings. Watch mode skips unrelated QR codes unless you use `--raw`. It captures no audio.
-
 ## Choose a window or save a screenshot
 
-Run `./run.sh --help` for the full list of options. Replace `123` with an ID from `--list-windows` for the app you want to scan.
+The examples below use the source checkout. For a standalone build, replace `uv run sky-height` with `.\sky-height.exe` on Windows or `./sky-height` on macOS.
 
 | Task | Command |
 | --- | --- |
-| List visible Sky windows and their IDs | `./run.sh --list-windows` |
-| Scan a specific Sky window | `./run.sh --window-id 123` |
-| Watch that window for changes | `./run.sh -w --window-id 123` |
-| Scan a QR code displayed in Safari | `./run.sh com.apple.Safari` |
-| Print the QR text without calculating height | `./run.sh --raw` |
-| Save a timestamped PNG for a single scan | `./run.sh -s` |
-| Save a separate PNG for each new reading | `./run.sh -w -s` |
-| Replace one PNG on each new reading | `./run.sh -w -o latest.png` |
+| Scan the frontmost visible Sky window | `uv run sky-height` |
+| List matching window IDs and titles | `uv run sky-height --list-windows` |
+| Scan an ID from that list | `uv run sky-height --window-id 123` |
+| Select a Windows executable | `uv run sky-height --process Sky.exe` |
+| Read a Sky code displayed in Safari | `uv run sky-height -b com.apple.Safari` |
+| Print the first readable QR text | `uv run sky-height --raw` |
+| Save a timestamped PNG and calculate height | `uv run sky-height -s` |
+| Save to a specific file | `uv run sky-height -o sky.png` |
+| Show all options | `uv run sky-height --help` |
 
-You can pass an app's bundle ID before or after the flags, or specify it with `-b` or `--bundle-id`. For example, run `./run.sh -b com.apple.Safari --list-windows` to find a Safari window.
+You can pass the app name as a positional argument, such as `uv run sky-height Sky.exe --list-windows`. The aliases `-b`, `--bundle-id`, and `--process` accept the same value. The scanner checks that the selected window belongs to that application.
 
-- `-s` / `--save-screenshot` saves a timestamped PNG in the project's `screenshots/` directory and prints the path to standard error. An example filename is `sky-height-261225-094102-123456.png`.
-- `-o` / `--output` takes a path ending in `.png` and overwrites any existing file there. Relative paths start in your current working directory.
+- `-s` / `--save-screenshot` saves a timestamped PNG under `screenshots/` beside the executable or in the source project. It prints the path to standard error.
+- `-o` / `--output` takes a path ending in `.png` and replaces any existing file there. Relative paths start in the current working directory.
 
-Choose one save option per run. A single scan saves the entire selected window before decoding, even when no QR code is found. Watch mode saves only frames that produce output.
+Choose one save option per run. The PNG contains the **entire selected window** and is written before QR decoding, even when no code is found. Check it for private information before sharing it.
+
+## Calculate from QR text
+
+If you already have the text encoded in a QR code, run `uv run sky-height --stdin`, paste one line, and press Enter. This works without access to a desktop or screen recording permission.
+
+From the project directory, you can also use Python 3.11+ directly, without installing capture dependencies. This sample produces the four values shown above.
+
+```sh
+printf '%s\n' 'https://example.org/?o=eyJoIjoxLjIsInMiOjAuMDV9' | python3 -m sky_height --stdin
+```
+
+The equivalent PowerShell example uses the standalone executable.
+
+```powershell
+'https://example.org/?o=eyJoIjoxLjIsInMiOjAuMDV9' | .\sky-height.exe --stdin
+```
 
 ## Troubleshooting and exit codes
 
-Sky Height writes results to standard output and diagnostic messages to standard error.
+Results go to standard output. Diagnostics go to standard error.
 
 | Code | Meaning | What to do |
 | --- | --- | --- |
 | 0 | Success | Read the result or window list. |
-| 1 | App, capture, or image error | Check the error message, window visibility, and screen recording permission. |
-| 2 | Invalid arguments | Run `./run.sh --help`. Options such as `--watch`, `--raw`, and screenshot saving require a window scan. |
-| 3 | No QR code found | Run `./run.sh -s` and check that the saved image shows the full QR code. |
-| 4 | Invalid height data or a value outside the supported range | Check that you used Sky's height QR code. If several codes are visible, isolate the height code. |
-| 130 | Interrupted | Pressing Ctrl+C during a scan or while watching is expected to return this code. |
+| 1 | App, capture, or image error | Check permissions and run `--list-windows`. Restore minimized windows. |
+| 2 | Invalid arguments | Run `--help`. The `--raw` and screenshot options require a window scan. |
+| 3 | No QR code found | Run with `-s` and check whether the entire code is visible in the saved image. |
+| 4 | Invalid height data or unsupported height | Display only the Sky height QR code. The scanner reads the first QR code with text. |
+| 130 | Interrupted | Run the command again when ready. |
 
 ## Python API
-
-Use `decode_and_calculate()` with QR text, or call `scan()` on macOS to read the text from a window.
 
 ```python
 from sky_height import scan
@@ -101,11 +125,11 @@ if text is not None:
     print(f"{stats['current']:.3f}")
 ```
 
-`scan()` accepts `bundle_id`, `window_id`, and `output`. It returns the first readable QR text or `None` if the window contains no QR code. If you already have the raw height and normalized scale, use `sky_height.calculator.calculate_height(height, scale)`.
+`scan()` returns QR text or `None` if no code is found. Its first argument accepts a macOS bundle ID or a Windows executable name. For example, `scan("Sky.exe", window_id=123, output="sky.png")` saves the selected Windows window and reads its QR code.
 
 ### How height is calculated
 
-The decoder extracts the raw height and scale from the Base64 payload using the rules from `sky-height-tool`. It divides large integer scale values by one billion. For example, `50000000` becomes `0.05`.
+The decoder extracts the raw height and scale from Base64 using the rules from `sky-height-tool`. It normalizes large integer scales by dividing by one billion, so `50000000` becomes `0.05`. If you already have these values, call `sky_height.calculator.calculate_height(height, scale)` with the raw height and normalized scale.
 
 ```text
 base     = 7.6 - 8.3 * scale
@@ -114,12 +138,15 @@ tallest  = base - 6
 shortest = base + 6
 ```
 
-`decode_and_calculate()` raises `ValueError` for invalid data. Both calculation functions reject current heights outside the inclusive range of −1 to 15. The CLI rounds displayed heights to three decimal places.
+Invalid QR data and current heights outside the inclusive range of −1 to 15 raise `ValueError`. The CLI displays heights to three decimal places.
 
-## Run the tests
+## Test and build
 
 ```sh
 uv run --locked python -m unittest discover -s tests -v
+uv run --locked --with pyinstaller==6.22.3 python -m PyInstaller --onefile --name sky-height sky_height/__main__.py
 ```
 
-The tests never capture live windows. macOS-specific tests are skipped on other platforms. The Vision integration test generates its own QR code and requires a macOS graphics session.
+Build on the target OS. PyInstaller writes the executable to `dist/`. [GitHub Actions](.github/workflows/build.yml) tests and packages both platforms, then checks the standalone CLI with sample QR text and a window lookup. Tests never capture a live game window.
+
+To verify a Windows build with Sky, run `.\sky-height.exe --list-windows`, then `.\sky-height.exe --window-id 123 -s` with the listed ID. Confirm that the saved PNG shows only the chosen game window and that the CLI prints four values. Run again with the QR code hidden to check exit code 3.
